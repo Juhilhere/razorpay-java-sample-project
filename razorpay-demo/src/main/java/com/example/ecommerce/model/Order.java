@@ -1,0 +1,61 @@
+package com.example.ecommerce.model;
+
+import java.time.Instant;
+
+public class Order {
+    private String id;
+    private String userId;
+    private Double totalAmount;
+    private String status; // CREATED, PAID, FAILED, CANCELLED
+    private Instant createdAt;
+
+    public Order() {
+    }
+
+    public Order(String userId, Double totalAmount, String status, Instant createdAt) {
+        this.userId = userId;
+        this.totalAmount = totalAmount;
+        this.status = status;
+        this.createdAt = createdAt;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public Double getTotalAmount() {
+        return totalAmount;
+    }
+
+    public void setTotalAmount(Double totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+}

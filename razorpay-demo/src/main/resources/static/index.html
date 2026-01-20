@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>E-Commerce Demo</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        label { display: block; margin-top: 10px; }
+        input { width: 100%; padding: 5px; margin-top: 5px; }
+        button { margin-top: 15px; padding: 10px 20px; background: #3399cc; color: white; border: none; cursor: pointer; }
+        button:disabled { background: #ccc; }
+        #status { margin-top: 20px; color: green; }
+        #error { margin-top: 20px; color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Buy Demo Product</h2>
+        <form id="paymentForm">
+            <label for="amount">Price (INR):</label>
+            <input type="number" id="amount" name="amount" value="500" required>
+            <button type="button" onclick="startDemoFlow()" id="payBtn">Pay Now</button>
+        </form>
+        <div id="status"></div>
+        <div id="error"></div>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        const USER_ID = "demo-user-" + Date.now(); // Unique user per session
+        const KEY_ID = "rzp_test_S66UKhzTakfaUa"; // User provided key
+
+        async function startDemoFlow() {
+            const amount = document.getElementById('amount').value;
+            const btn = document.getElementById('payBtn');
+            const status = document.getElementById('status');
+            const error = document.getElementById('error');
+            
+            btn.disabled = true;
+            status.innerText = "Starting flow...";
+            error.innerText = "";
+
+            try {
+                // 1. Create Product
+                status.innerText = "Creating Product...";
+                const prodRes = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: "Demo Product",
+                        description: "A cool product",
+                        price: amount,
+                        stock: 100
+                    })
+                });
+                if (!prodRes.ok) throw new Error("Failed to create product");
+                const product = await prodRes.json();
+
+                // 2. Add to Cart
+                status.innerText = "Adding to Cart...";
+                const cartRes = await fetch('/api/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: USER_ID,
+                        productId: product.id,
+                        quantity: 1
+                    })
+                });
+                if (!cartRes.ok) throw new Error("Failed to add to cart");
+
+                // 3. Create Order
+                status.innerText = "Creating Order...";
+                const orderRes = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: USER_ID
+                    })
+                });
+                if (!orderRes.ok) throw new Error("Failed to create order");
+                const order = await orderRes.json();
+
+                // 4. Create Payment
+                status.innerText = "Initiating Payment...";
+                const payRes = await fetch('/api/payments/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId: order.id,
+                        amount: order.totalAmount
+                    })
+                });
+                if (!payRes.ok) throw new Error("Failed to create payment");
+                const payment = await payRes.json();
+
+                // 5. Open Razorpay
+                status.innerText = "Opening Razorpay...";
+                const options = {
+                    "key": KEY_ID,
+                    "amount": payment.amount * 100, // Amount is already handled but just for display
+                    "currency": "INR",
+                    "name": "E-Commerce Demo",
+                    "description": "Order #" + order.id,
+                    "order_id": payment.paymentId, // The RZP Order ID
+                    "handler": function (response){
+                        status.innerText = "Payment Successful! Payment ID: " + response.razorpay_payment_id;
+                        // Determine whether to call webhook or explicit success API
+                        // Since webhook is server-to-server, we might just show success here.
+                    },
+                    "prefill": {
+                        "name": "Demo User",
+                        "email": "demo@example.com"
+                    }
+                };
+                const rzp1 = new Razorpay(options);
+                rzp1.open();
+                btn.disabled = false;
+
+            } catch (err) {
+                console.error(err);
+                error.innerText = "Error: " + err.message;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
